@@ -14,6 +14,7 @@
     "build": "quasar build",
     "postinstall": "quasar prepare",
     "e2e": "cypress run",
+    "e2e:headed": "cypress run --headed",
     "e2e:open": "cypress open"
   },
   "dependencies": {

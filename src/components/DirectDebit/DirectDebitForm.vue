@@ -58,7 +58,7 @@ const onSubmit = async () => {
     const payload = {}
 
     if (!directDebitToEdit) {
-      if (selectedMember.value != null) payload.selectedMember = selectedMember.value
+      if (selectedMember.value != null) payload.memberFk = selectedMember.value
     }
 
     if (accountNumber.value != null) payload.accountNumber = accountNumber.value
