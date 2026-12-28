@@ -184,10 +184,12 @@ import { ref, watch, computed } from 'vue'
 import { api } from 'src/boot/axios'
 import SpTable from 'src/components/SpTable.vue'
 import { useFetch } from 'src/composables/useFetch'
+import { useDateFormat } from 'src/composables/useDateFormat'
 import { useQuasar } from 'quasar'
 import SpSelect from 'src/components/SpSelect.vue'
 
 const $q = useQuasar()
+const { formatDate } = useDateFormat()
 
 const {
   data: dataLotteries,
@@ -447,7 +449,7 @@ const columns = [
     label: 'Assignació',
     align: 'right',
     field: 'assigned',
-    format: (val) => (val ? new Date(val).toLocaleDateString() : ''),
+    format: formatDate,
     sortable: true,
   },
   {

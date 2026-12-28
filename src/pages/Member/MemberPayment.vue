@@ -5,6 +5,10 @@ import { Notify } from 'quasar'
 import SpTable from 'src/components/SpTable.vue'
 import SpSelect from 'src/components/SpSelect.vue'
 import { useFetch } from 'src/composables/useFetch'
+import { useDateFormat } from 'src/composables/useDateFormat'
+import { useCrudDialog } from 'src/composables/useCrudDialog'
+
+const { formatDate } = useDateFormat()
 
 const selectedMember = ref(null)
 const selectedFamily = ref(null)
@@ -179,6 +183,12 @@ const totalNewPayments = computed(() => {
   )
 })
 
+const {
+  data: balance,
+  error: balanceError,
+  refetch: refetchBalance,
+} = useFetch('', { immediate: false })
+
 const fetchBalance = async (memberId) => {
   if (!memberId) {
     rows.value = [
@@ -217,51 +227,59 @@ const fetchBalance = async (memberId) => {
     ]
     return
   }
-  try {
-    const response = await api.get(`/balances/${memberId}`)
-    const b = response.data
-    rows.value = [
-      {
-        label: 'Quota',
-        assigned: b.feeAssigned,
-        payed: b.feePayed,
-        diff: b.feeAssigned - b.feePayed,
-        newPayment: 0,
-        newPaymentDisplay: '0.00',
-      },
-      {
-        label: 'Loteria',
-        assigned: b.lotteryAssigned,
-        payed: b.lotteryPayed,
-        diff: b.lotteryAssigned - b.lotteryPayed,
-        newPayment: 0,
-        newPaymentDisplay: '0.00',
-      },
-      {
-        label: 'Rifa',
-        assigned: b.raffleAssigned,
-        payed: b.rafflePayed,
-        diff: b.raffleAssigned - b.rafflePayed,
-        newPayment: 0,
-        newPaymentDisplay: '0.00',
-      },
-      {
-        label: 'Totals',
-        assigned: b.feeAssigned + b.lotteryAssigned + b.raffleAssigned,
-        payed: b.feePayed + b.lotteryPayed + b.rafflePayed,
-        diff:
-          b.feeAssigned +
-          b.lotteryAssigned +
-          b.raffleAssigned -
-          (b.feePayed + b.lotteryPayed + b.rafflePayed),
-        newPayment: 0,
-        newPaymentDisplay: '0.00',
-      },
-    ]
-  } catch (error) {
-    console.error('Error loading balance:', error)
+
+  await refetchBalance({ url: `/balances/${memberId}` })
+  if (balanceError.value) {
+    console.error('Error loading balance:', balanceError.value)
+    return
   }
+
+  const b = balance.value
+  rows.value = [
+    {
+      label: 'Quota',
+      assigned: b.feeAssigned,
+      payed: b.feePayed,
+      diff: b.feeAssigned - b.feePayed,
+      newPayment: 0,
+      newPaymentDisplay: '0.00',
+    },
+    {
+      label: 'Loteria',
+      assigned: b.lotteryAssigned,
+      payed: b.lotteryPayed,
+      diff: b.lotteryAssigned - b.lotteryPayed,
+      newPayment: 0,
+      newPaymentDisplay: '0.00',
+    },
+    {
+      label: 'Rifa',
+      assigned: b.raffleAssigned,
+      payed: b.rafflePayed,
+      diff: b.raffleAssigned - b.rafflePayed,
+      newPayment: 0,
+      newPaymentDisplay: '0.00',
+    },
+    {
+      label: 'Totals',
+      assigned: b.feeAssigned + b.lotteryAssigned + b.raffleAssigned,
+      payed: b.feePayed + b.lotteryPayed + b.rafflePayed,
+      diff:
+        b.feeAssigned +
+        b.lotteryAssigned +
+        b.raffleAssigned -
+        (b.feePayed + b.lotteryPayed + b.rafflePayed),
+      newPayment: 0,
+      newPaymentDisplay: '0.00',
+    },
+  ]
 }
+
+const {
+  data: authorizationMember,
+  error: authorizationMemberError,
+  refetch: refetchAuthorizationMember,
+} = useFetch('', { immediate: false })
 
 const fetchAuthorization = async (memberId) => {
   if (!memberId) {
@@ -270,33 +288,35 @@ const fetchAuthorization = async (memberId) => {
     return
   }
 
-  try {
-    const response = await api.get(`/members/${memberId}`)
-    const member = response.data
-
-    isAuthorizationSigned.value = !!member.isAuthorizationSigned
-
-    const today = new Date()
-    const birthdate = new Date(member.birthdate)
-
-    let age = today.getFullYear() - birthdate.getFullYear()
-
-    const hasHadBirthdayThisYear =
-      today.getMonth() > birthdate.getMonth() ||
-      (today.getMonth() === birthdate.getMonth() && today.getDate() >= birthdate.getDate())
-    
-    if (!hasHadBirthdayThisYear) {
-      age --
-    }
-
-    const isAdult = age >= 18
-
-    showAuthorizationCheckbox.value = (!isAdult && !member.isAuthorizationSigned) || (isAdult && member.isAuthorizationSigned)
-  } catch (err) {
-    console.error('Error carregant autorització:', err)
+  await refetchAuthorizationMember({ url: `/members/${memberId}` })
+  if (authorizationMemberError.value) {
+    console.error('Error carregant autorització:', authorizationMemberError.value)
     isAuthorizationSigned.value = false
     showAuthorizationCheckbox.value = false
+    return
   }
+
+  const member = authorizationMember.value
+
+  isAuthorizationSigned.value = !!member.isAuthorizationSigned
+
+  const today = new Date()
+  const birthdate = new Date(member.birthdate)
+
+  let age = today.getFullYear() - birthdate.getFullYear()
+
+  const hasHadBirthdayThisYear =
+    today.getMonth() > birthdate.getMonth() ||
+    (today.getMonth() === birthdate.getMonth() && today.getDate() >= birthdate.getDate())
+
+  if (!hasHadBirthdayThisYear) {
+    age--
+  }
+
+  const isAdult = age >= 18
+
+  showAuthorizationCheckbox.value =
+    (!isAdult && !member.isAuthorizationSigned) || (isAdult && member.isAuthorizationSigned)
 }
 
 const updateAuthorization = async (value) => {
@@ -360,6 +380,18 @@ const updateFamilyNewPayment = (row, val) => {
   row.newPaymentDisplay = s
 }
 
+const {
+  data: familyMember,
+  error: familyMemberError,
+  refetch: refetchFamilyMember,
+} = useFetch('', { immediate: false })
+
+const {
+  data: familyBalance,
+  error: familyBalanceError,
+  refetch: refetchFamilyBalance,
+} = useFetch('', { immediate: false })
+
 const fetchFamilyBalance = async (memberId) => {
   if (!memberId) {
     familyRows.value = [
@@ -379,52 +411,58 @@ const fetchFamilyBalance = async (memberId) => {
     return
   }
 
-  try {
-    const memberRes = await api.get(`/members/${memberId}`)
-    const familyFk = memberRes.data.familyFk
-    if (!familyFk) {
-      familyRows.value = []
-      return
-    }
+  await refetchFamilyMember({ url: `/members/${memberId}` })
+  if (familyMemberError.value) {
+    console.error('Error carregant balanç familiar:', familyMemberError.value)
+    return
+  }
 
-    const res = await api.get(`/balances/family/${familyFk}`)
-    const data = res.data
+  const familyFk = familyMember.value.familyFk
+  if (!familyFk) {
+    familyRows.value = []
+    return
+  }
 
-    const rows = [
-      {
-        label: 'Quota',
-        assigned: data.feeAssigned,
-        payed: data.feePayed,
-        diff: data.feeAssigned - data.feePayed,
-        newPayment: 0,
-        newPaymentDisplay: '0.00',
-      },
-      {
-        label: 'Loteria',
-        assigned: data.lotteryAssigned,
-        payed: data.lotteryPayed,
-        diff: data.lotteryAssigned - data.lotteryPayed,
-        newPayment: 0,
-        newPaymentDisplay: '0.00',
-      },
-      {
-        label: 'Rifa',
-        assigned: data.raffleAssigned,
-        payed: data.rafflePayed,
-        diff: data.raffleAssigned - data.rafflePayed,
-        newPayment: 0,
-        newPaymentDisplay: '0.00',
-      },
-    ]
+  await refetchFamilyBalance({ url: `/balances/family/${familyFk}` })
+  if (familyBalanceError.value) {
+    console.error('Error carregant balanç familiar:', familyBalanceError.value)
+    return
+  }
 
-    familyRows.value = rows
-    familyTotals.value = {
-      assigned: rows.reduce((s, r) => s + r.assigned, 0),
-      payed: rows.reduce((s, r) => s + r.payed, 0),
-      diff: rows.reduce((s, r) => s + r.diff, 0),
-    }
-  } catch (err) {
-    console.error('Error carregant balanç familiar:', err)
+  const data = familyBalance.value
+
+  const rows = [
+    {
+      label: 'Quota',
+      assigned: data.feeAssigned,
+      payed: data.feePayed,
+      diff: data.feeAssigned - data.feePayed,
+      newPayment: 0,
+      newPaymentDisplay: '0.00',
+    },
+    {
+      label: 'Loteria',
+      assigned: data.lotteryAssigned,
+      payed: data.lotteryPayed,
+      diff: data.lotteryAssigned - data.lotteryPayed,
+      newPayment: 0,
+      newPaymentDisplay: '0.00',
+    },
+    {
+      label: 'Rifa',
+      assigned: data.raffleAssigned,
+      payed: data.rafflePayed,
+      diff: data.raffleAssigned - data.rafflePayed,
+      newPayment: 0,
+      newPaymentDisplay: '0.00',
+    },
+  ]
+
+  familyRows.value = rows
+  familyTotals.value = {
+    assigned: rows.reduce((s, r) => s + r.assigned, 0),
+    payed: rows.reduce((s, r) => s + r.payed, 0),
+    diff: rows.reduce((s, r) => s + r.diff, 0),
   }
 }
 
@@ -434,23 +472,33 @@ const conceptMap = {
   Rifa: 3,
 }
 
-const showEmailDialog = ref(false)
+const {
+  showDialog: showEmailDialog,
+  selectedItem: currentMember,
+  openDialog: openEmailDialogState,
+  closeDialog: closeEmailDialog,
+} = useCrudDialog()
 const memberEmail = ref('')
 const sending = ref(false)
-const currentMember = ref(null)
 let pendingPaymentData = null
 
+const {
+  data: emailMember,
+  error: emailMemberError,
+  refetch: refetchEmailMember,
+} = useFetch('', { immediate: false })
+
 async function openEmailDialog(memberId, paymentData) {
-  try {
-    const res = await api.get(`/members/${memberId}`)
-    currentMember.value = res.data
-    memberEmail.value = res.data.email || ''
-    pendingPaymentData = paymentData
-    showEmailDialog.value = true
-  } catch (err) {
-    console.error('Error obtenint membre:', err)
+  await refetchEmailMember({ url: `/members/${memberId}` })
+  if (emailMemberError.value) {
+    console.error('Error obtenint membre:', emailMemberError.value)
     Notify.create({ type: 'negative', message: 'Error obtenint el membre' })
+    return
   }
+
+  memberEmail.value = emailMember.value.email || ''
+  pendingPaymentData = paymentData
+  openEmailDialogState(emailMember.value)
 }
 
 async function confirmAndSend() {
@@ -472,7 +520,7 @@ async function confirmAndSend() {
     window.open(pdfUrl, '_blank')
 
     Notify.create({ type: 'positive', message: 'Rebut enviat i obert correctament!' })
-    showEmailDialog.value = false
+    closeEmailDialog()
   } catch (err) {
     if (err === false) {
       try {
@@ -500,12 +548,13 @@ async function confirmAndSend() {
 }
 
 function cancelAndShowPDF() {
-  showEmailDialog.value = false
+  const member = currentMember.value
+  closeEmailDialog()
 
-  if (!currentMember.value || !pendingPaymentData) return
+  if (!member || !pendingPaymentData) return
 
   api
-    .post(`/movements/receipt/${currentMember.value.id}`, pendingPaymentData, {
+    .post(`/movements/receipt/${member.id}`, pendingPaymentData, {
       responseType: 'blob',
     })
     .then((pdfResponse) => {
@@ -582,6 +631,12 @@ const submitPayments = async () => {
 
 const familyPaymentMethod = ref('cash')
 
+const {
+  data: familyPaymentMember,
+  error: familyPaymentMemberError,
+  refetch: refetchFamilyPaymentMember,
+} = useFetch('', { immediate: false })
+
 const submitFamilyPayments = async () => {
   if (totalFamilyNewPayments.value <= 0) {
     Notify.create({ type: 'info', message: 'No hi ha pagaments familiars per guardar' })
@@ -589,8 +644,11 @@ const submitFamilyPayments = async () => {
   }
 
   try {
-    const memberRes = await api.get(`/members/${selectedMember.value}`)
-    const familyFk = memberRes.data.familyFk
+    await refetchFamilyPaymentMember({ url: `/members/${selectedMember.value}` })
+    if (familyPaymentMemberError.value) {
+      throw familyPaymentMemberError.value
+    }
+    const familyFk = familyPaymentMember.value.familyFk
 
     if (!familyFk) {
       Notify.create({ type: 'warning', message: 'El membre no té família assignada' })
@@ -674,8 +732,18 @@ const {
   refetch: refetchMovements,
 } = useFetch('', { immediate: false })
 
-const familyMovements = ref([])
-const loadingFamilyMovements = ref(false)
+const {
+  data: familyMovementsMember,
+  error: familyMovementsMemberError,
+  refetch: refetchFamilyMovementsMember,
+} = useFetch('', { immediate: false })
+
+const {
+  data: familyMovements,
+  loading: loadingFamilyMovements,
+  error: familyMovementsError,
+  refetch: refetchFamilyMovements,
+} = useFetch('', { immediate: false })
 
 const fetchFamilyMovements = async (memberId) => {
   if (!memberId) {
@@ -683,23 +751,23 @@ const fetchFamilyMovements = async (memberId) => {
     return
   }
 
-  loadingFamilyMovements.value = true
-  try {
-    const memberRes = await api.get(`/members/${memberId}`)
-    const familyFk = memberRes.data.familyFk
-
-    if (!familyFk) {
-      familyMovements.value = []
-      return
-    }
-
-    const resp = await api.get(`/movements/by-family/${familyFk}/current`)
-    familyMovements.value = resp.data
-  } catch (err) {
-    console.error('Error carregant moviments familiars:', err)
+  await refetchFamilyMovementsMember({ url: `/members/${memberId}` })
+  if (familyMovementsMemberError.value) {
+    console.error('Error carregant moviments familiars:', familyMovementsMemberError.value)
     familyMovements.value = []
-  } finally {
-    loadingFamilyMovements.value = false
+    return
+  }
+
+  const familyFk = familyMovementsMember.value.familyFk
+  if (!familyFk) {
+    familyMovements.value = []
+    return
+  }
+
+  await refetchFamilyMovements({ url: `/movements/by-family/${familyFk}/current` })
+  if (familyMovementsError.value) {
+    console.error('Error carregant moviments familiars:', familyMovementsError.value)
+    familyMovements.value = []
   }
 }
 
@@ -737,7 +805,8 @@ const columns = [
   {
     name: 'transactionDate',
     label: 'Data',
-    field: (row) => new Date(row.transactionDate).toLocaleDateString(),
+    field: 'transactionDate',
+    format: formatDate,
     align: 'left',
     sortable: true,
   },
@@ -1115,7 +1184,7 @@ watch(error, (err) => {
                   flat
                   color="white"
                   label="Reintentar"
-                  @click="fetchMovements(selectedMember)"
+                  @click="refetchMovements({ url: `/movements/by-member/${selectedMember}/current` })"
                 />
               </q-banner>
             </div>
@@ -1160,7 +1229,7 @@ watch(error, (err) => {
             >
               <template v-slot:body-cell-date="props">
                 <q-td>
-                  {{ new Date(props.row.date).toLocaleDateString() }}
+                  {{ formatDate(props.row.date) }}
                 </q-td>
               </template>
 

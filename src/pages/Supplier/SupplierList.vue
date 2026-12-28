@@ -36,12 +36,7 @@
         label="Nou proveïdor"
         color="primary"
         icon="add"
-        @click="
-          () => {
-            selectedSupplier = null
-            showDialog = true
-          }
-        "
+        @click="openDialog()"
       />
     </div>
     <q-dialog v-model="showDialog" persistent>
@@ -59,7 +54,7 @@
           <SupplierForm
             :supplierToEdit="selectedSupplier"
             @success="onSupplierCreated"
-            @cancel="showDialog = false"
+            @cancel="closeDialog"
           />
         </q-card-section>
       </q-card>

@@ -1,26 +1,26 @@
 <script setup>
 import { api } from 'boot/axios'
-import { onMounted, ref } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useFetch } from 'src/composables/useFetch'
+import { useCrudDialog } from 'src/composables/useCrudDialog'
 
 const router = useRouter()
-const currentFallaYear = ref(null)
-const confirmChange = ref(false)
+const {
+  data: fallaYear,
+  refetch: refetchFallaYear,
+} = useFetch('/falla-years/current')
+const currentFallaYear = computed(() => fallaYear.value?.code ?? null)
+const { showDialog: showConfirmChange, openDialog: openConfirmChange } = useCrudDialog()
 
 const goTo = (route) => {
   router.push(`/${route}`)
 }
 
-const onChangeYear = () => {
-  confirmChange.value = true
-}
-
 const confirmChangeYear = async () => {
   try {
     await api.post('/falla-years/change-year')
-
-    const { data } = await api.get('/falla-years/current')
-    currentFallaYear.value = data.code
+    await refetchFallaYear()
   } catch (error) {
     console.error(error)
   }
@@ -77,11 +77,6 @@ const downloadPartnerPdf = async () => {
 const openGrafana = () => {
   window.open('https://grafana.santspatrons.com', '_blank')
 }
-
-onMounted(async () => {
-  const { data } = await api.get('/falla-years/current')
-  currentFallaYear.value = data.code
-})
 </script>
 
 <template>
@@ -105,7 +100,7 @@ onMounted(async () => {
           color="warning"
           icon="swap_horiz"
           label="Canviar exercici"
-          @click="onChangeYear"
+          @click="openConfirmChange"
         >
           <q-tooltip>
             Crea el següent exercici faller
@@ -113,7 +108,7 @@ onMounted(async () => {
         </q-btn>
       </div>
 
-      <q-dialog v-model="confirmChange">
+      <q-dialog v-model="showConfirmChange">
         <q-card>
           <q-card-section class="text-h6">
             Canviar exercici faller?
