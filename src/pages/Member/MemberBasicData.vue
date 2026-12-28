@@ -4,6 +4,7 @@ import { Notify } from 'quasar';
 import { api } from 'boot/axios';
 import SpSelect from 'src/components/SpSelect.vue';
 import { useFetch } from 'src/composables/useFetch';
+import { useCrudDialog } from 'src/composables/useCrudDialog';
 
 const selectedMember = ref(null);
 const selectedFamily = ref(null);
@@ -185,12 +186,20 @@ const toggleRegistration = async () => {
 }
 
 const FAMILY_NEW_OPTION = 'new-family'
-const showFamilyChangeDialog = ref(false)
-const selectedFamilyTarget = ref(null)
+const {
+  showDialog: showFamilyChangeDialog,
+  selectedItem: selectedFamilyTarget,
+  openDialog: openFamilyChangeDialogState,
+  closeDialog: closeFamilyChangeDialog,
+} = useCrudDialog()
 
-const showNewMemberDialog = ref(false)
+const {
+  showDialog: showNewMemberDialog,
+  selectedItem: selectedNewMemberTarget,
+  openDialog: openNewMemberDialogState,
+  closeDialog: closeNewMemberDialog,
+} = useCrudDialog()
 const isCreating = ref(false)
-const selectedNewMemberTarget = ref(null)
 const newMemberForm = ref({
   name: null,
   surname: null,
@@ -205,7 +214,6 @@ const newMemberForm = ref({
 const popupNewBirthdateRef = ref(null)
 
 const resetNewMemberForm = () => {
-  selectedNewMemberTarget.value = null
   newMemberForm.value = {
     name: null,
     surname: null,
@@ -221,8 +229,7 @@ const resetNewMemberForm = () => {
 
 const openNewMemberDialog = () => {
   resetNewMemberForm()
-  selectedNewMemberTarget.value = null
-  showNewMemberDialog.value = true
+  openNewMemberDialogState()
 }
 
 const memberOptions = computed(() => {
@@ -291,7 +298,7 @@ const createNewMember = async () => {
     if (response?.data?.id) {
       selectedMember.value = response.data.id
     }
-    showNewMemberDialog.value = false
+    closeNewMemberDialog()
   } catch (err) {
     Notify.create({
       type: 'negative',
@@ -325,8 +332,7 @@ const familyChangeOptions = computed(() => {
 
 const openFamilyChangeDialog = () => {
   if (!selectedMember.value) return
-  selectedFamilyTarget.value = null
-  showFamilyChangeDialog.value = true
+  openFamilyChangeDialogState()
 }
 
 const changeFamily = async () => {
@@ -356,7 +362,7 @@ const changeFamily = async () => {
       })
     }
 
-    showFamilyChangeDialog.value = false
+    closeFamilyChangeDialog()
     await refetchMembers()
   } catch (err) {
     Notify.create({
@@ -551,7 +557,7 @@ watch(errorMembers, (err) => {
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn flat label="Cancel·lar" @click="showNewMemberDialog = false" text-color="primary" :disable="isCreating" />
+          <q-btn flat label="Cancel·lar" @click="closeNewMemberDialog" text-color="primary" :disable="isCreating" />
           <q-btn
             label="Guardar"
             color="primary"
@@ -734,7 +740,7 @@ watch(errorMembers, (err) => {
           <q-separator />
 
           <q-card-actions align="right">
-            <q-btn flat label="Cancel·lar" @click="showFamilyChangeDialog = false" />
+            <q-btn flat label="Cancel·lar" @click="closeFamilyChangeDialog" />
             <q-btn
               label="Canviar"
               color="primary"

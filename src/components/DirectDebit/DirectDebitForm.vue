@@ -22,6 +22,7 @@
 import { ref, onMounted } from 'vue'
 import { api } from 'boot/axios'
 import SpSelect from 'src/components/SpSelect.vue'
+import { useFetch } from 'src/composables/useFetch'
 
 const { directDebitToEdit } = defineProps({
   directDebitToEdit: {
@@ -32,26 +33,21 @@ const { directDebitToEdit } = defineProps({
 
 const emit = defineEmits(['success'])
 
-const members = ref([])
+const { data: members, refetch: refetchMembers } = useFetch(
+  '/members',
+  {
+    params: {
+      filter: {
+        order: ['surname ASC'],
+      },
+    },
+  },
+  { immediate: false },
+)
 const selectedMember = ref(null)
 const accountNumber = ref(null)
 const actualAmount = ref(null)
 const notes = ref(null)
-
-const fetchMembers = async () => {
-  try {
-    const response = await api.get('/members', {
-      params: {
-        filter: {
-          order: ['surname ASC'],
-        },
-      },
-    })
-    members.value = response.data
-  } catch (error) {
-    console.error('Error loading members:', error)
-  }
-}
 
 const onSubmit = async () => {
   try {
@@ -91,7 +87,7 @@ onMounted(() => {
     actualAmount.value = directDebitToEdit.actualAmount
     notes.value = directDebitToEdit.notes
   } else {
-    fetchMembers()
+    refetchMembers()
   }
 })
 </script>

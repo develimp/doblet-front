@@ -91,6 +91,7 @@
 import { ref, onMounted } from 'vue'
 import { api } from 'boot/axios'
 import SpSelect from '../SpSelect.vue'
+import { useFetch } from 'src/composables/useFetch'
 
 const { saleToEdit } = defineProps({
   saleToEdit: {
@@ -101,9 +102,15 @@ const { saleToEdit } = defineProps({
 
 const emit = defineEmits(['success'])
 
-const budgetItems = ref([])
-const subItems = ref([])
-const clients = ref([])
+const { data: budgetItems } = useFetch('/budget-items')
+const { data: clients } = useFetch('/clients', {
+  params: {
+    filter: {
+      order: ['name ASC'],
+    },
+  },
+})
+const { data: subItems, refetch: refetchSubItems } = useFetch('', { immediate: false })
 const payMethods = ['efectiu', 'banc']
 const popupSoldRef = ref(null)
 const popupCreatedRef = ref(null)
@@ -159,38 +166,13 @@ const onReset = () => {
   description.value = null
 }
 
-const fetchBudgetItems = async () => {
-  try {
-    const response = await api.get('/budget-items')
-    budgetItems.value = response.data
-  } catch (error) {
-    console.error('Error loading budgetItems:', error)
-  }
-}
-
 const onBudgetItemSelected = async (id) => {
   selectedSubItem.value = null
-  try {
-    const response = await api.get(`/budget-items/${id}/sub-items`)
-    subItems.value = response.data
-  } catch (error) {
-    console.error('Error loading subItems for budgetItem', id, error)
+  if (!id) {
+    subItems.value = []
+    return
   }
-}
-
-const fetchClients = async () => {
-  try {
-    const response = await api.get('/clients', {
-      params: {
-        filter: {
-          order: ['name ASC'],
-        },
-      },
-    })
-    clients.value = response.data
-  } catch (error) {
-    console.error('Error loading clients:', error)
-  }
+  await refetchSubItems({ url: `/budget-items/${id}/sub-items` })
 }
 
 function toIsoMidnightUTC(ymd) {
@@ -205,8 +187,6 @@ function formatIsoToDate(isoStr) {
 }
 
 onMounted(async () => {
-  await Promise.all([fetchBudgetItems(), fetchClients()])
-
   if (saleToEdit) {
     selectedItem.value = saleToEdit.subItem?.budgetItemFk ?? null
     if (selectedItem.value) {

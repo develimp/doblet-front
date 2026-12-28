@@ -3,9 +3,10 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import EssentialLink from 'components/EssentialLink.vue'
 import { api } from 'src/boot/axios'
-import { rightDrawerContent } from 'src/composables/useRightDrawer'
+import { useRightDrawer } from 'src/composables/useRightDrawer'
 
 const router = useRouter()
+const { rightDrawerContent } = useRightDrawer()
 
 const linksList = [
   {
@@ -77,7 +78,7 @@ const linksList = [
 ]
 
 const leftDrawerOpen = ref(false)
-const rightDrawerOpen = ref(true)
+const rightDrawerOpen = ref(false)
 const user = ref(null)
 
 function toggleLeftDrawer() {
@@ -151,7 +152,7 @@ onMounted(async () => {
       </q-list>
     </q-drawer>
 
-    <q-drawer show-if-above v-model="rightDrawerOpen" side="right" bordered>
+    <q-drawer v-model="rightDrawerOpen" side="right" bordered>
       <div v-if="rightDrawerContent" class="q-pa-md">
         <component :is="rightDrawerContent" />
       </div>

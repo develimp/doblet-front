@@ -95,6 +95,7 @@
 import { ref, onMounted } from 'vue'
 import { api } from 'boot/axios'
 import SpSelect from '../SpSelect.vue'
+import { useFetch } from 'src/composables/useFetch'
 
 const { buyToEdit } = defineProps({
   buyToEdit: {
@@ -105,9 +106,15 @@ const { buyToEdit } = defineProps({
 
 const emit = defineEmits(['success'])
 
-const budgetItems = ref([])
-const subItems = ref([])
-const suppliers = ref([])
+const { data: budgetItems } = useFetch('/budget-items')
+const { data: suppliers } = useFetch('/suppliers', {
+  params: {
+    filter: {
+      order: ['name ASC'],
+    },
+  },
+})
+const { data: subItems, refetch: refetchSubItems } = useFetch('', { immediate: false })
 const payMethods = ['efectiu', 'banc']
 const popupBuyedRef = ref(null)
 const popupCreatedRef = ref(null)
@@ -163,38 +170,13 @@ const onReset = () => {
   description.value = null
 }
 
-const fetchBudgetItems = async () => {
-  try {
-    const response = await api.get('/budget-items')
-    budgetItems.value = response.data
-  } catch (error) {
-    console.error('Error loading budgetItems:', error)
-  }
-}
-
 const onBudgetItemSelected = async (id) => {
   selectedSubItem.value = null
-  try {
-    const response = await api.get(`/budget-items/${id}/sub-items`)
-    subItems.value = response.data
-  } catch (error) {
-    console.error('Error loading subItems for budgetItem', id, error)
+  if (!id) {
+    subItems.value = []
+    return
   }
-}
-
-const fetchSuppliers = async () => {
-  try {
-    const response = await api.get('/suppliers', {
-      params: {
-        filter: {
-          order: ['name ASC'],
-        },
-      },
-    })
-    suppliers.value = response.data
-  } catch (error) {
-    console.error('Error loading suppliers:', error)
-  }
+  await refetchSubItems({ url: `/budget-items/${id}/sub-items` })
 }
 
 function toIsoMidnightUTC(ymd) {
@@ -209,8 +191,6 @@ function formatIsoToDate(isoStr) {
 }
 
 onMounted(async () => {
-  await Promise.all([fetchBudgetItems(), fetchSuppliers()])
-
   if (buyToEdit) {
     selectedItem.value = buyToEdit.subItem?.budgetItemFk ?? null
     if (selectedItem.value) {

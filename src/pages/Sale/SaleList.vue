@@ -35,12 +35,7 @@
         label="Nova venda"
         color="primary"
         icon="add"
-        @click="
-          () => {
-            selectedSale = null
-            showDialog = true
-          }
-        "
+        @click="openDialog()"
       />
     </div>
     <q-dialog v-model="showDialog" persistent>
@@ -58,7 +53,7 @@
           <SaleForm
             :saleToEdit="selectedSale"
             @success="onSaleCreated"
-            @cancel="showDialog = false"
+            @cancel="closeDialog"
           />
         </q-card-section>
       </q-card>

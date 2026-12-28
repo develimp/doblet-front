@@ -36,12 +36,7 @@
         label="Nou client"
         color="primary"
         icon="add"
-        @click="
-          () => {
-            selectedClient = null
-            showDialog = true
-          }
-        "
+        @click="openDialog()"
       />
     </div>
     <q-dialog v-model="showDialog" persistent>
@@ -59,7 +54,7 @@
           <ClientForm
             :clientToEdit="selectedClient"
             @success="onClientCreated"
-            @cancel="showDialog = false"
+            @cancel="closeDialog"
           />
         </q-card-section>
       </q-card>

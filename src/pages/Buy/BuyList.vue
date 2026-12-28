@@ -44,12 +44,7 @@
         label="Nova compra"
         color="primary"
         icon="add"
-        @click="
-          () => {
-            selectedBuy = null
-            showDialog = true
-          }
-        "
+        @click="openDialog()"
       />
     </div>
     <q-dialog v-model="showDialog" persistent>
@@ -64,7 +59,7 @@
         <q-separator />
 
         <q-card-section>
-          <BuyForm :buyToEdit="selectedBuy" @success="onBuyCreated" @cancel="showDialog = false" />
+          <BuyForm :buyToEdit="selectedBuy" @success="onBuyCreated" @cancel="closeDialog" />
         </q-card-section>
       </q-card>
     </q-dialog>

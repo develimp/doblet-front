@@ -38,25 +38,20 @@
         color="primary"
         icon="add"
         class="q-mr-sm"
-        @click="
-          () => {
-            selectedDirectDebit = null
-            showDialog = true
-          }
-        "
+        @click="openDialog()"
       />
       <q-btn
         label="Actualitzar imports"
         color="secondary"
         icon="refresh"
         class="q-mr-sm"
-        @click="showUpdateDialog = true"
+        @click="openUpdateDialog()"
       />
       <q-btn
         label="Registrar pagaments"
         color="accent"
         icon="payment"
-        @click="showRegisterDialog = true"
+        @click="openRegisterDialog()"
       />
     </div>
     <q-dialog v-model="showDialog" persistent>
@@ -74,7 +69,7 @@
           <DirectDebitForm
             :directDebitToEdit="selectedDirectDebit"
             @success="onDirectDebitCreated"
-            @cancel="showDialog = false"
+            @cancel="closeDialog"
           />
         </q-card-section>
       </q-card>
@@ -183,7 +178,11 @@ const onDirectDebitCreated = async () => {
   await refetch()
 }
 
-const showUpdateDialog = ref(false)
+const {
+  showDialog: showUpdateDialog,
+  openDialog: openUpdateDialog,
+  closeDialog: closeUpdateDialog,
+} = useCrudDialog()
 const months = ref(1)
 const updating = ref(false)
 
@@ -191,7 +190,7 @@ const updateCalculated = async () => {
   try {
     updating.value = true
     await api.post('/direct-debits/update-calculated-amounts', { months: months.value })
-    showUpdateDialog.value = false
+    closeUpdateDialog()
     await refetch()
   } catch (error) {
     console.error('Error actualitzant els imports calculats:', error)
@@ -200,7 +199,11 @@ const updateCalculated = async () => {
   }
 }
 
-const showRegisterDialog = ref(false)
+const {
+  showDialog: showRegisterDialog,
+  openDialog: openRegisterDialog,
+  closeDialog: closeRegisterDialog,
+} = useCrudDialog()
 const registerDate = ref('')
 const registerNote = ref('')
 const registering = ref(false)
@@ -215,7 +218,7 @@ const registerDirectDebitPayments = async () => {
       note: registerNote.value,
     })
 
-    showRegisterDialog.value = false
+    closeRegisterDialog()
 
     await refetch()
   } catch (err) {
